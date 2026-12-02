@@ -50,7 +50,7 @@ class Engine:
         self.settings_path = data_dir / "settings.json"
         self.settings = load_settings(self.settings_path, downloads)
         self.session = lt.session({
-            "user_agent": "TorrentDesk/0.2.0",
+            "user_agent": "TorrentDesk/0.2.1",
             "listen_interfaces": "0.0.0.0:0,[::]:0",
             "alert_mask": int(lt.alert.category_t.error_notification | lt.alert.category_t.storage_notification
                               | lt.alert.category_t.status_notification),

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor, QFont, QIcon, QImage, QLinearGradient, QPainter, QPainterPath,
     QPen, QPixmap, QRadialGradient,
@@ -88,10 +88,36 @@ def button(text, action, primary=False):
     return widget
 
 
-def chrome_button(text, tip, action, close=False):
-    widget = button(text, action)
-    widget.setObjectName("closeButton" if close else "chrome")
+def chrome_icon(symbol):
+    pixmap = QPixmap(32, 32)
+    pixmap.setDevicePixelRatio(2)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor("#e4f4eb"), 1.35, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    if symbol == "minimize":
+        painter.drawLine(QPointF(3, 8), QPointF(13, 8))
+    elif symbol == "maximize":
+        painter.drawRoundedRect(QRectF(3.5, 3.5, 9, 9), 1.2, 1.2)
+    elif symbol == "restore":
+        path = QPainterPath(QPointF(6.5, 3))
+        path.lineTo(13, 3)
+        path.lineTo(13, 9.5)
+        painter.drawPath(path)
+        painter.drawRoundedRect(QRectF(3, 6, 7, 7), 1.0, 1.0)
+    else:
+        painter.drawLine(QPointF(4, 4), QPointF(12, 12))
+        painter.drawLine(QPointF(12, 4), QPointF(4, 12))
+    painter.end()
+    return QIcon(pixmap)
+
+
+def chrome_button(symbol, tip, action):
+    widget = button("", action)
+    widget.setObjectName("closeButton" if symbol == "close" else "chrome")
     widget.setFixedSize(34, 30)
+    widget.setIconSize(QSize(16, 16))
+    widget.setIcon(chrome_icon(symbol))
     widget.setToolTip(tip)
     widget.setAccessibleName(tip)
     return widget
@@ -251,7 +277,7 @@ class GlassDialog(QDialog):
         title_widget = label(title, "title")
         title_widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         header.addWidget(title_widget, 1)
-        header.addWidget(chrome_button("×", "Close", self.reject, True))
+        header.addWidget(chrome_button("close", "Close", self.reject))
         layout.addWidget(top)
         panel = Glass(self.canvas, radius=13, tint=209)
         self.body = QVBoxLayout(panel)

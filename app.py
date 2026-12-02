@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QLockFile, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QLockFile, QStandardPaths, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QSpinBox, QStackedWidget, QSystemTrayIcon, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
-from glass import Canvas, Glass, GlassDialog, NAME, TitleStrip, button, chrome_button, configure_application, label
+from glass import Canvas, Glass, GlassDialog, NAME, TitleStrip, button, chrome_button, chrome_icon, configure_application, label
 from torrent_engine import Engine, Settings, is_torrent_source, lt
 
 
@@ -171,7 +171,7 @@ class Window(QMainWindow):
         toolbar.setContentsMargins(16, 10, 10, 10)
         toolbar.setSpacing(9)
         logo = QLabel()
-        logo.setPixmap(self.windowIcon().pixmap(32, 32))
+        logo.setPixmap(self.windowIcon().pixmap(27, 27))
         logo.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         toolbar.addWidget(logo)
         title_widget = label(NAME, "title")
@@ -182,10 +182,10 @@ class Window(QMainWindow):
         toolbar.addWidget(button("Paste magnet", self.paste))
         toolbar.addWidget(button("Settings", self.preferences))
         toolbar.addSpacing(5)
-        toolbar.addWidget(chrome_button("−", "Minimize", self.showMinimized))
-        self.maximize_button = chrome_button("□", "Maximize", self.toggle_maximize)
+        toolbar.addWidget(chrome_button("minimize", "Minimize", self.showMinimized))
+        self.maximize_button = chrome_button("maximize", "Maximize", self.toggle_maximize)
         toolbar.addWidget(self.maximize_button)
-        toolbar.addWidget(chrome_button("×", "Close to tray", self.close, True))
+        toolbar.addWidget(chrome_button("close", "Close to tray", self.close))
         outer.addWidget(top)
 
         panel = Glass(central, radius=23, tint=123, texture=0.59)
@@ -229,12 +229,8 @@ class Window(QMainWindow):
         card = Glass(central, radius=23, tint=151)
         card.setFixedWidth(390)
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(23, 24, 23, 22)
+        card_layout.setContentsMargins(23, 22, 23, 22)
         card_layout.setSpacing(8)
-        large_logo = QLabel()
-        large_logo.setPixmap(self.windowIcon().pixmap(52, 52))
-        large_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        card_layout.addWidget(large_logo)
         for text, style in (
             ("No downloads yet", "emptyTitle"),
             ("Drop a .torrent file here or paste a magnet link.", "muted"),
@@ -289,9 +285,11 @@ class Window(QMainWindow):
 
     def changeEvent(self, event):
         super().changeEvent(event)
-        if hasattr(self, "maximize_button"):
-            self.maximize_button.setText("❐" if self.isMaximized() else "□")
-            self.maximize_button.setToolTip("Restore" if self.isMaximized() else "Maximize")
+        if event.type() == QEvent.Type.WindowStateChange and hasattr(self, "maximize_button"):
+            self.maximize_button.setIcon(chrome_icon("restore" if self.isMaximized() else "maximize"))
+            action = "Restore" if self.isMaximized() else "Maximize"
+            self.maximize_button.setToolTip(action)
+            self.maximize_button.setAccessibleName(action)
 
     def closeEvent(self, event):
         if not self.quitting and self.tray.isVisible():
