@@ -1,0 +1,7 @@
+.venv/
+.tmp/
+__pycache__/
+build/
+dist/
+release/
+/Torrent Desk.spec
